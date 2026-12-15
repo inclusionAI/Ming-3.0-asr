@@ -158,6 +158,8 @@ The sample transcript is `漓江和湘江有秦代开凿的灵渠沟通`. To try
 
 For [Context ASR](cookbook/serving.md#context-asr-with-sglang-omni), pass only the topic and hotword suffix in `prompt`. SGLang-Omni supplies the base transcription instruction.
 
+SGLang-Omni [closely matches the original SGLang results](cookbook/serving.md#sglang-omni-benchmark-results) on AISHELL-1 and both LibriSpeech test sets.
+
 For the original SGLang server and dataset evaluation via `/generate`, see the [pinned SGLang guide](cookbook/sglang/README.en.md). Its patches are only needed for that setup.
 
 <a id="cookbook"></a>

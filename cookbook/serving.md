@@ -16,6 +16,18 @@ curl -fsS http://127.0.0.1:31847/v1/audio/transcriptions \
 
 With SGLang-Omni 0.2.0, the transcript contained the film title `同囚`. Removing the `prompt` field while keeping `language=zh` gave `铜球`.
 
+## SGLang-Omni benchmark results
+
+SGLang-Omni 0.2.0 closely matched the [original SGLang results](sglang/README.en.md#7-asr-quality) on all three test sets. Error rates differed by less than 0.03 percentage points on each set.
+
+| Test set | Utterances | Metric | Original SGLang | SGLang-Omni |
+| --- | ---: | --- | ---: | ---: |
+| AISHELL-1 | 7,176 | CER | 1.0586% | 1.0605% |
+| LibriSpeech test-clean | 2,620 | WER | 1.1692% | 1.1428% |
+| LibriSpeech test-other | 2,939 | WER | 2.4054% | 2.3921% |
+
+We tested [Ming-3.0-asr-tiny](https://huggingface.co/inclusionAI/Ming-3.0-asr-tiny/tree/ac95e7b1678c08ea6f4a2581a051e432ed63e9b7) through `/v1/audio/transcriptions` with `temperature=0`, no language hint and no prompt. For English, we applied Whisper's English text normalizer directly to references and transcripts. The original scores are published results from `/generate`. Decoding and text normalization can affect small differences.
+
 ## Original SGLang setup
 
 For the pinned Ming-3.0-asr-tiny SGLang adapter, audio-only checkpoint compatibility patch, startup scripts, client examples, and quality results, see the [English serving guide](sglang/README.en.md).
