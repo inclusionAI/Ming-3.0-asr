@@ -2,7 +2,7 @@
 
 [Model README](../../README.md)
 
-For standard transcription, see the [SGLang-Omni quickstart](../../README.md#5-sglang-accelerated-serving). It requires no local patches.
+For standard transcription, see the [SGLang-Omni quickstart](../../README.md#51-sglang-omni). It requires no local patches.
 
 This guide reproduces the original single-GPU server and its `/generate` evaluation workflow using upstream SGLang and the bundled adapter. The results below apply to this setup.
 

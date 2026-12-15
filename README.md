@@ -17,7 +17,7 @@
 
 ## News
 
-- Ming-3.0-asr-tiny is now supported in [SGLang-Omni](#5-sglang-accelerated-serving) for single-GPU transcription.
+- Ming-3.0-asr-tiny now supports single-GPU transcription with [SGLang-Omni](#51-sglang-omni) and [vLLM](#52-vllm).
 
 ## Beyond Word-by-Word Transcription
 
@@ -132,35 +132,36 @@ print(decode_transcript(
 ))
 ```
 
-### 5. SGLang Accelerated Serving
+### 5. Accelerated Serving
 
-[SGLang-Omni](https://github.com/sgl-project/sglang-omni/blob/main/docs/cookbook/ming3_asr.md) supports Ming-3.0-asr-tiny through the OpenAI-compatible `/v1/audio/transcriptions` endpoint.
+Choose one server and run its commands from the repository root in a separate Python 3.12 CUDA environment. Both use the local checkpoint from [Step 2](#2-download-the-model). Transcription accuracy with both servers was consistent with our internal evaluation results.
 
-Follow the [CUDA installation guide](https://github.com/sgl-project/sglang-omni/blob/main/docs/get_started/installation.md) to install `sglang-omni==0.2.0` in a separate environment. With this version, pass the local checkpoint directory from Step 2 to `--model-path`. We tested with Python 3.12, CUDA 13.0 and GCC 12. Start the server on one GPU from the repository root:
+See the [serving guide](cookbook/serving.md) for Context ASR examples and the [original SGLang guide](cookbook/sglang/README.en.md) for the pinned evaluation setup.
+
+#### 5.1 SGLang-Omni
+
+Follow the [CUDA prerequisites](https://github.com/sgl-project/sglang-omni/blob/main/docs/get_started/installation.md) before installing [SGLang-Omni](https://github.com/sgl-project/sglang-omni/blob/main/docs/cookbook/ming3_asr.md). We tested with CUDA 13.0 and GCC 12.
 
 ```bash
+uv pip install --prerelease=allow "sglang-omni==0.2.0"
 export MODEL_DIR="$(pwd)/Ming-3.0-asr-tiny-model"
 sgl-omni serve --model-path "$MODEL_DIR" \
   --model-name inclusionAI/Ming-3.0-asr-tiny \
   --host 127.0.0.1 --port 31847
 ```
 
-Once the server is ready, run this request from the repository root in a second terminal:
+#### 5.2 vLLM
+
+Install [vLLM](https://github.com/vllm-project/vllm/blob/v0.35.0/docs/models/supported_models.md#transcription) with audio support. The custom tokenizer requires `--trust-remote-code`, which allows Python code from the checkpoint to run. Use a trusted revision.
 
 ```bash
-curl -fsS http://127.0.0.1:31847/v1/audio/transcriptions \
-  -F model=inclusionAI/Ming-3.0-asr-tiny \
-  -F file=@examples/cases/audio/chinese_common_voice.wav \
-  -F response_format=json
+python -m pip install "vllm[audio]==0.35.0"
+export MODEL_DIR="$(pwd)/Ming-3.0-asr-tiny-model"
+vllm serve "$MODEL_DIR" \
+  --served-model-name inclusionAI/Ming-3.0-asr-tiny \
+  --host 127.0.0.1 --port 31947 \
+  --max-model-len 8192 --max-num-seqs 32 --trust-remote-code
 ```
-
-The sample transcript is `漓江和湘江有秦代开凿的灵渠沟通`. To try English, use `examples/cases/audio/english_common_voice.wav`.
-
-For [Context ASR](cookbook/serving.md#context-asr-with-sglang-omni), pass only the topic and hotword suffix in `prompt`. SGLang-Omni supplies the base transcription instruction.
-
-[vLLM 0.35.0](cookbook/serving.md#transcription-with-vllm) also supports this checkpoint through `/v1/audio/transcriptions`. Transcription accuracy with both SGLang-Omni and vLLM was consistent with our internal evaluation results.
-
-For the original SGLang server and dataset evaluation via `/generate`, see the [pinned SGLang guide](cookbook/sglang/README.en.md). Its patches are only needed for that setup.
 
 <a id="cookbook"></a>
 ## Cookbook: From Transcription to Context

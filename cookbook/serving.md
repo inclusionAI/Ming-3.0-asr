@@ -1,6 +1,6 @@
 # Serving Ming-3.0-asr-tiny
 
-For standard transcription, follow the [SGLang-Omni quickstart](../README.md#5-sglang-accelerated-serving) or [start vLLM](#transcription-with-vllm). Both servers achieved transcription accuracy consistent with our internal evaluation results on AISHELL-1 and LibriSpeech.
+For standard transcription, follow the [SGLang-Omni quickstart](../README.md#51-sglang-omni) or [start vLLM](#transcription-with-vllm). Both servers achieved transcription accuracy consistent with our internal evaluation results on AISHELL-1 and LibriSpeech.
 
 ## Context ASR with SGLang-Omni
 
