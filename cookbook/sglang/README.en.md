@@ -2,14 +2,16 @@
 
 [Model README](../../README.md)
 
-This guide covers single-GPU SGLang serving for Ming-3.0-asr-tiny. Use the [Ming audio adapter branch](https://github.com/inclusionAI/sglang_ling_v3/tree/ling_v3_audio_for_pr) at the pinned commit below, together with the released checkpoint and the model-class alias patch included here. Ordinary transcription and dataset evaluation use different prompts and decoding settings.
+For standard transcription, see the [SGLang-Omni quickstart](../../README.md#51-sglang-omni). It requires no local patches.
+
+This guide reproduces the original single-GPU server and its `/generate` evaluation workflow using upstream SGLang and the bundled adapter. The results below apply to this setup.
 
 ## Environment and versions
 
 | Component | Version |
 | --- | --- |
-| Ming ASR adapter source | [`inclusionAI/sglang_ling_v3`, branch `ling_v3_audio_for_pr`](https://github.com/inclusionAI/sglang_ling_v3/tree/ling_v3_audio_for_pr), commit `bba862771a9e3413a062dad33e8b494ea9f7755b` |
-| Model-class alias | [Bundled patch](patches/ming-v3-asr-alias.patch) maps the released model class |
+| SGLang source | [`sgl-project/sglang` at `81f27fb3a71d`](https://github.com/sgl-project/sglang/commit/81f27fb3a71d3504eab821a9d39352c924c730cf) |
+| Ming ASR adapter | [Bundled patches](patches/) 0001 and 0002 |
 | Checkpoint | `inclusionAI/Ming-3.0-asr-tiny`, audio-only revision `d08d77d4b32f0707eb430a995ccbf933f0b04583` |
 | Compatibility patch | [`ming-v3-asr-alias.patch`](patches/ming-v3-asr-alias.patch) |
 | Runtime | Linux x86-64, Python 3.12.3, NVIDIA L20Y 80 GB, BF16, one GPU |
@@ -35,16 +37,16 @@ Do not install the checkpoint's separate HF `requirements.txt` into this SGLang 
 
 ## 2. Prepare the adapter and checkpoint
 
-Clone the Ming ASR adapter branch and pin the validated source commit:
+Fetch the pinned upstream commit into a fresh directory:
 
 ```bash
-git clone --single-branch --branch ling_v3_audio_for_pr \
-  https://github.com/inclusionAI/sglang_ling_v3.git ../sglang_ming_asr
+git init ../sglang_ming_asr
 export SGLANG_DIR="$(cd ../sglang_ming_asr && pwd)"
-git -C "$SGLANG_DIR" checkout bba862771a9e3413a062dad33e8b494ea9f7755b
+git -C "$SGLANG_DIR" fetch --depth 1 https://github.com/sgl-project/sglang.git 81f27fb3a71d3504eab821a9d39352c924c730cf
+git -C "$SGLANG_DIR" checkout --detach FETCH_HEAD
 ```
 
-An existing full checkout of the same commit can also be used by setting `SGLANG_DIR` to its absolute path. Check it with `git -C "$SGLANG_DIR" rev-parse HEAD`. The PyPI SGLang package supplies dependencies; runtime code comes from this adapter checkout.
+An existing full checkout of the same commit can also be used by setting `SGLANG_DIR` to its absolute path. Check it with `git -C "$SGLANG_DIR" rev-parse HEAD`. The PyPI SGLang package supplies dependencies; runtime code comes from the patched source checkout.
 
 Download the checkpoint, or use a complete local copy of the same revision:
 
@@ -57,9 +59,9 @@ export MODEL_DIR="$(cd ../Ming-3.0-asr-tiny-model && pwd)"
 
 For an existing copy, set `MODEL_DIR=/absolute/path/to/model`. The directory must contain both safetensors shards, the index, configuration, tokenizer, processor, and custom Python files. Check it with `python tools/verify_repository.py --checkpoint "$MODEL_DIR"`.
 
-## 3. Apply the class-name mapping and preflight
+## 3. Apply the adapter patches and run preflight
 
-The adapter branch already contains Ming ASR audio support. The script applies only the `MingV3ASR` class-name alias to this commit; it does not change checkpoint weights or generation settings. The compatibility patches follow SGLang's [Apache-2.0 license](LICENSE-APACHE-2.0):
+The script applies the Ming ASR adapter, the RoPE and configuration fixes, and the `MingV3ASR` class mapping. It leaves checkpoint weights and generation settings unchanged. Existing adapter checkouts at `bba862771a9e3413a062dad33e8b494ea9f7755b` need only the class mapping, which the script detects automatically.
 
 ```bash
 SGLANG_DIR="$SGLANG_DIR" bash "$GUIDE_DIR/scripts/apply_patch.sh"

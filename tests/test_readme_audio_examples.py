@@ -37,7 +37,9 @@ def test_demo_follows_model_introduction():
     contents = (ROOT / "README.md").read_text(encoding="utf-8")
     assert (
         contents.index("## Quick Start")
-        < contents.index("### 5. SGLang Accelerated Serving")
+        < contents.index("### 5. Accelerated Serving")
+        < contents.index("#### 5.1 SGLang-Omni")
+        < contents.index("#### 5.2 vLLM")
         < contents.index('<a id="cookbook"></a>')
         < contents.index("[▶ Play audio](https://niniandy.github.io/Ming-3.0-asr-tiny-blog/assets/audio/chinese_common_voice.wav)")
     )

@@ -15,6 +15,10 @@
   &nbsp;·&nbsp; <a href="#evaluation"><b>Evaluation</b></a>
 </p>
 
+## News
+
+- Ming-3.0-asr-tiny now supports single-GPU transcription with [SGLang-Omni](#51-sglang-omni) and [vLLM](#52-vllm).
+
 ## Beyond Word-by-Word Transcription
 
 Real speech comes with accents, background noise, unfamiliar names, and specialized terminology. **Ming-3.0-asr-tiny** combines the Ling-tiny-v3 language model with an audio encoder for Chinese and English transcription, dialect recognition, and Context ASR. Hotwords or preceding dialogue can help identify domain-specific expressions.
@@ -128,46 +132,36 @@ print(decode_transcript(
 ))
 ```
 
-### 5. SGLang Accelerated Serving
+### 5. Accelerated Serving
 
-Use the [Ming SGLang adapter branch](https://github.com/inclusionAI/sglang_ling_v3/tree/ling_v3_audio_for_pr) at the pinned commit below. This repository includes the model-class alias patch and serving examples.
+Choose one server and run its commands from the repository root in a separate Python 3.12 CUDA environment. Both use the local checkpoint from [Step 2](#2-download-the-model). Transcription accuracy with both servers was consistent with our internal evaluation results.
 
-Use a separate Python 3.12 environment for SGLang. Keep the model downloaded in Step 2, then run these commands from the repository root:
+See the [serving guide](cookbook/serving.md) for Context ASR examples and the [original SGLang guide](cookbook/sglang/README.en.md) for the pinned evaluation setup.
 
-```bash
-python3.12 -m venv .venv-sglang
-source .venv-sglang/bin/activate
-unset PYTHONPATH
-python -m pip install -r cookbook/sglang/requirements.txt
-python -m pip check
-git clone --single-branch --branch ling_v3_audio_for_pr \
-  https://github.com/inclusionAI/sglang_ling_v3.git ../sglang_ming_asr
-export SGLANG_DIR="$(cd ../sglang_ming_asr && pwd)"
-git -C "$SGLANG_DIR" checkout bba862771a9e3413a062dad33e8b494ea9f7755b
-export GUIDE_DIR="$(pwd)/cookbook/sglang"
-export PYTHON_BIN="$(command -v python)"
-SGLANG_DIR="$SGLANG_DIR" bash "$GUIDE_DIR/scripts/apply_patch.sh"
-export PYTHONPATH="$SGLANG_DIR/python:$MODEL_DIR"
-"$PYTHON_BIN" "$GUIDE_DIR/scripts/check_env.py" \
-  --model "$MODEL_DIR" --sglang-dir "$SGLANG_DIR"
-```
+#### 5.1 SGLang-Omni
 
-Start the server in this terminal and run the client in another terminal after `/health` returns HTTP 200:
+Follow the [CUDA prerequisites](https://github.com/sgl-project/sglang-omni/blob/main/docs/get_started/installation.md) before installing [SGLang-Omni](https://github.com/sgl-project/sglang-omni/blob/main/docs/cookbook/ming3_asr.md). We tested with CUDA 13.0 and GCC 12.
 
 ```bash
-export GPU_ID=0 PORT=8000 HOST=127.0.0.1 SERVED_MODEL=ming-asr
-PYTHON_BIN="$PYTHON_BIN" MODEL_DIR="$MODEL_DIR" SGLANG_DIR="$SGLANG_DIR" \
-  bash "$GUIDE_DIR/scripts/start_server.sh"
+uv pip install --prerelease=allow "sglang-omni==0.2.0"
+export MODEL_DIR="$(pwd)/Ming-3.0-asr-tiny-model"
+sgl-omni serve --model-path "$MODEL_DIR" \
+  --model-name inclusionAI/Ming-3.0-asr-tiny \
+  --host 127.0.0.1 --port 31847
 ```
+
+#### 5.2 vLLM
+
+Install [vLLM](https://github.com/vllm-project/vllm/blob/v0.35.0/docs/models/supported_models.md#transcription) with audio support. The custom tokenizer requires `--trust-remote-code`, which allows Python code from the checkpoint to run. Use a trusted revision.
 
 ```bash
-curl -fsS http://127.0.0.1:8000/health
-python cookbook/sglang/scripts/transcribe.py \
-  --audio examples/cases/audio/chinese_common_voice.wav \
-  --base-url http://127.0.0.1:8000 --model ming-asr
+python -m pip install "vllm[audio]==0.35.0"
+export MODEL_DIR="$(pwd)/Ming-3.0-asr-tiny-model"
+vllm serve "$MODEL_DIR" \
+  --served-model-name inclusionAI/Ming-3.0-asr-tiny \
+  --host 127.0.0.1 --port 31947 \
+  --max-model-len 8192 --max-num-seqs 32 --trust-remote-code
 ```
-
-The sample transcript is `漓江和湘江有秦代开凿的灵渠沟通`. See the [complete SGLang guide](cookbook/sglang/README.en.md) for remote serving, English audio, and dataset evaluation settings.
 
 <a id="cookbook"></a>
 ## Cookbook: From Transcription to Context
