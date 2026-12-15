@@ -15,6 +15,10 @@
   &nbsp;·&nbsp; <a href="#evaluation"><b>Evaluation</b></a>
 </p>
 
+## News
+
+- Ming-3.0-asr-tiny is now supported in [SGLang-Omni](#5-sglang-accelerated-serving) for single-GPU transcription.
+
 ## Beyond Word-by-Word Transcription
 
 Real speech comes with accents, background noise, unfamiliar names, and specialized terminology. **Ming-3.0-asr-tiny** combines the Ling-tiny-v3 language model with an audio encoder for Chinese and English transcription, dialect recognition, and Context ASR. Hotwords or preceding dialogue can help identify domain-specific expressions.
@@ -130,44 +134,31 @@ print(decode_transcript(
 
 ### 5. SGLang Accelerated Serving
 
-Use the [Ming SGLang adapter branch](https://github.com/inclusionAI/sglang_ling_v3/tree/ling_v3_audio_for_pr) at the pinned commit below. This repository includes the model-class alias patch and serving examples.
+[SGLang-Omni](https://github.com/sgl-project/sglang-omni/blob/main/docs/cookbook/ming3_asr.md) supports Ming-3.0-asr-tiny through the OpenAI-compatible `/v1/audio/transcriptions` endpoint.
 
-Use a separate Python 3.12 environment for SGLang. Keep the model downloaded in Step 2, then run these commands from the repository root:
-
-```bash
-python3.12 -m venv .venv-sglang
-source .venv-sglang/bin/activate
-unset PYTHONPATH
-python -m pip install -r cookbook/sglang/requirements.txt
-python -m pip check
-git clone --single-branch --branch ling_v3_audio_for_pr \
-  https://github.com/inclusionAI/sglang_ling_v3.git ../sglang_ming_asr
-export SGLANG_DIR="$(cd ../sglang_ming_asr && pwd)"
-git -C "$SGLANG_DIR" checkout bba862771a9e3413a062dad33e8b494ea9f7755b
-export GUIDE_DIR="$(pwd)/cookbook/sglang"
-export PYTHON_BIN="$(command -v python)"
-SGLANG_DIR="$SGLANG_DIR" bash "$GUIDE_DIR/scripts/apply_patch.sh"
-export PYTHONPATH="$SGLANG_DIR/python:$MODEL_DIR"
-"$PYTHON_BIN" "$GUIDE_DIR/scripts/check_env.py" \
-  --model "$MODEL_DIR" --sglang-dir "$SGLANG_DIR"
-```
-
-Start the server in this terminal and run the client in another terminal after `/health` returns HTTP 200:
+Follow the [CUDA installation guide](https://github.com/sgl-project/sglang-omni/blob/main/docs/get_started/installation.md) to install `sglang-omni==0.2.0` in a separate environment. With this version, pass the local checkpoint directory from Step 2 to `--model-path`. We tested with Python 3.12, CUDA 13.0 and GCC 12. Start the server on one GPU from the repository root:
 
 ```bash
-export GPU_ID=0 PORT=8000 HOST=127.0.0.1 SERVED_MODEL=ming-asr
-PYTHON_BIN="$PYTHON_BIN" MODEL_DIR="$MODEL_DIR" SGLANG_DIR="$SGLANG_DIR" \
-  bash "$GUIDE_DIR/scripts/start_server.sh"
+export MODEL_DIR="$(pwd)/Ming-3.0-asr-tiny-model"
+sgl-omni serve --model-path "$MODEL_DIR" \
+  --model-name inclusionAI/Ming-3.0-asr-tiny \
+  --host 127.0.0.1 --port 31847
 ```
+
+Once the server is ready, run this request from the repository root in a second terminal:
 
 ```bash
-curl -fsS http://127.0.0.1:8000/health
-python cookbook/sglang/scripts/transcribe.py \
-  --audio examples/cases/audio/chinese_common_voice.wav \
-  --base-url http://127.0.0.1:8000 --model ming-asr
+curl -fsS http://127.0.0.1:31847/v1/audio/transcriptions \
+  -F model=inclusionAI/Ming-3.0-asr-tiny \
+  -F file=@examples/cases/audio/chinese_common_voice.wav \
+  -F response_format=json
 ```
 
-The sample transcript is `漓江和湘江有秦代开凿的灵渠沟通`. See the [complete SGLang guide](cookbook/sglang/README.en.md) for remote serving, English audio, and dataset evaluation settings.
+The sample transcript is `漓江和湘江有秦代开凿的灵渠沟通`. To try English, use `examples/cases/audio/english_common_voice.wav`.
+
+For [Context ASR](cookbook/serving.md#context-asr-with-sglang-omni), pass only the topic and hotword suffix in `prompt`. SGLang-Omni supplies the base transcription instruction.
+
+For the original SGLang server and dataset evaluation via `/generate`, see the [pinned SGLang guide](cookbook/sglang/README.en.md). Its patches are only needed for that setup.
 
 <a id="cookbook"></a>
 ## Cookbook: From Transcription to Context
