@@ -160,6 +160,8 @@ For [Context ASR](cookbook/serving.md#context-asr-with-sglang-omni), pass only t
 
 SGLang-Omni [closely matches the original SGLang results](cookbook/serving.md#sglang-omni-benchmark-results) on AISHELL-1 and both LibriSpeech test sets.
 
+[vLLM 0.35.0](cookbook/serving.md#transcription-with-vllm) also supports this checkpoint through `/v1/audio/transcriptions`.
+
 For the original SGLang server and dataset evaluation via `/generate`, see the [pinned SGLang guide](cookbook/sglang/README.en.md). Its patches are only needed for that setup.
 
 <a id="cookbook"></a>
