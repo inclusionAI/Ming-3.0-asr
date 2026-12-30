@@ -41,6 +41,25 @@ curl -fsS http://127.0.0.1:31947/v1/audio/transcriptions \
 
 The expected transcript is `漓江和湘江有秦代开凿的灵渠沟通`. For the [Context ASR example](#context-asr-with-sglang-omni), change the port from `31847` to `31947` and keep the same prompt and language hint.
 
+## Beam search with vLLM
+
+Use the standard vLLM 0.35.0 server [started above](#transcription-with-vllm). This example does not use the vLLM-Omni `--omni` pipeline or SGLang-Omni.
+
+From the repository root, request a beam width of 3:
+
+```bash
+curl -fsS http://127.0.0.1:31947/v1/audio/transcriptions \
+  -F model=inclusionAI/Ming-3.0-asr-tiny \
+  -F file=@examples/cases/audio/chinese_common_voice.wav \
+  -F response_format=json -F temperature=0 \
+  -F use_beam_search=true -F n=3 -F max_completion_tokens=64
+```
+
+- For a beam width of 8, change `n=3` to `n=8`. The response contains only the top transcript. Streaming is unsupported with beam search.
+- The 64-token limit bounds decoding time for this short clip. Increase it for longer utterances to avoid truncation.
+- For greedy decoding, omit both `use_beam_search` and `n` and keep `temperature=0`.
+- For Context ASR, use the [context request](#context-asr-with-sglang-omni) on port `31947` with the same `language` and `prompt` fields and add `-F use_beam_search=true -F n=3 -F temperature=0 -F max_completion_tokens=64`.
+
 ## Original SGLang setup
 
 For the pinned Ming-3.0-asr-tiny SGLang adapter, audio-only checkpoint compatibility patch, startup scripts, client examples, and quality results, see the [English serving guide](sglang/README.en.md).

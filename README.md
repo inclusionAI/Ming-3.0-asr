@@ -163,6 +163,8 @@ vllm serve "$MODEL_DIR" \
   --max-model-len 8192 --max-num-seqs 32 --trust-remote-code
 ```
 
+For [beam search with vLLM](cookbook/serving.md#beam-search-with-vllm), set `use_beam_search=true` and `n` to the beam width in the transcription request.
+
 <a id="cookbook"></a>
 ## Cookbook: From Transcription to Context
 
